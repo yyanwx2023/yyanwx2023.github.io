@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的导航站点</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@300;400;500;700&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    try {
+      var s = localStorage.getItem('navTheme');
+      if (!s && window.matchMedia) s = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', s || 'light');
+    } catch (e) {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
+  })();
+</script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+
+  :root{
+    --bg:#f2ede2; --bg-2:#e9e2d1; --card:#faf7ef;
+    --line:#ddd3bf; --line-2:#cfc2a7;
+    --ink:#211d15; --ink-2:#4c4536; --muted:#7d7462;
+    --seal:#b0362a; --seal-ink:#f7efdd;
+    --shadow:0 1px 2px rgba(33,29,21,.05),0 14px 30px -18px rgba(33,29,21,.22);
+    --shadow-hi:0 2px 4px rgba(33,29,21,.06),0 22px 42px -20px rgba(33,29,21,.3);
+    --radius:14px;
+  }
+  html[data-theme="dark"]{
+    --bg:#15130e; --bg-2:#1b1711; --card:#211d15;
+    --line:#343023; --line-2:#47412e;
+    --ink:#ece5d3; --ink-2:#c9bfa6; --muted:#9c9179;
+    --seal:#d46852; --seal-ink:#1a120c;
+    --shadow:0 1px 2px rgba(0,0,0,.5),0 16px 32px -18px rgba(0,0,0,.8);
+    --shadow-hi:0 2px 6px rgba(0,0,0,.55),0 24px 46px -20px rgba(0,0,0,.9);
+  }
+
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Noto Sans SC',-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.65;min-height:100vh;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+    transition:background .3s ease,color .3s ease;
+  }
+  /* 纸张颗粒 */
+  body::before{
+    content:"";position:fixed;inset:0;z-index:9999;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity:.055;mix-blend-mode:multiply;
+  }
+  html[data-theme="dark"] body::before{opacity:.09;mix-blend-mode:soft-light}
+  ::selection{background:var(--seal);color:var(--seal-ink)}
+
+  :focus-visible{outline:2px solid var(--seal);outline-offset:3px;border-radius:4px}
+
+  /* ============ 顶栏 ============ */
+  .topbar{
+    position:sticky;top:0;z-index:100;
+    background:color-mix(in srgb,var(--bg) 88%,transparent);
+    -webkit-backdrop-filter:blur(14px) saturate(1.15);
+    backdrop-filter:blur(14px) saturate(1.15);
+    border-bottom:1px solid transparent;
+    transition:border-color .35s ease,box-shadow .35s ease;
+  }
+  .topbar.scrolled{border-color:var(--line);box-shadow:0 14px 30px -24px rgba(33,29,21,.45)}
+  .topbar-inner{
+    max-width:1240px;margin:0 auto;padding:13px 24px;
+    display:flex;align-items:center;flex-wrap:wrap;gap:14px;
+  }
+  .brand{display:flex;align-items:center;gap:13px;text-decoration:none;color:var(--ink);margin-right:auto}
+  .seal{
+    width:38px;height:38px;flex:0 0 38px;border-radius:10px;
+    background:var(--seal);color:var(--seal-ink);
+    font-family:'Ma Shan Zheng',cursive;font-size:1.35rem;line-height:1;
+    display:grid;place-items:center;transform:rotate(-5deg);
+    box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--seal-ink) 65%,transparent),
+               inset 0 0 0 3.5px var(--seal),
+               0 8px 18px -10px color-mix(in srgb,var(--seal) 80%,transparent);
+  }
+  .brand-name{
+    font-family:'ZCOOL XiaoWei',serif;font-size:1.12rem;letter-spacing:.32em;white-space:nowrap;
+  }
+  .tools{display:flex;align-items:center;gap:10px}
+  .search{
+    display:flex;align-items:center;gap:9px;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 13px;
+    transition:border-color .25s ease,box-shadow .25s ease;
+  }
+  .search:focus-within{border-color:var(--seal);box-shadow:0 0 0 3px color-mix(in srgb,var(--seal) 18%,transparent)}
+  .search svg{width:15px;height:15px;flex:0 0 15px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round}
+  .search input{
+    border:0;background:transparent;outline:none;color:var(--ink);
+    font-family:inherit;font-size:13.5px;letter-spacing:.05em;
+    width:clamp(92px,20vw,182px);
+  }
+  .search input::placeholder{color:var(--muted);letter-spacing:.18em;font-size:12.5px}
+  .toggle{
+    width:42px;height:42px;flex:0 0 42px;border:1px solid var(--line);border-radius:12px;
+    background:var(--card);color:var(--ink);font-size:16px;cursor:pointer;display:grid;place-items:center;
+    transition:transform .25s cubic-bezier(.34,1.4,.64,1),border-color .25s ease;
+  }
+  .toggle:hover{transform:translateY(-2px);border-color:var(--seal)}
+
+  /* ============ 首屏 ============ */
+  .hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+  /* 稿纸方格 */
+  .hero::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:
+      repeating-linear-gradient(0deg,transparent 0 27px,var(--grid-line,#000) 27px 28px),
+      repeating-linear-gradient(90deg,transparent 0 27px,var(--grid-line,#000) 27px 28px);
+    -webkit-mask-image:linear-gradient(180deg,#000 55%,transparent 100%);
+    mask-image:linear-gradient(180deg,#000 55%,transparent 100%);
+    opacity:.9;
+  }
+  html[data-theme="dark"] .hero::before{--grid-line:rgba(236,229,211,.05)}
+  html[data-theme="light"] .hero::before{--grid-line:rgba(33,29,21,.055)}
+  .hero-mark{
+    position:absolute;right:-3%;top:50%;
+    width:clamp(230px,27vw,400px);height:clamp(230px,27vw,400px);
+    transform:translateY(-52%) rotate(-7deg);
+    border:5px solid var(--seal);border-radius:30px;
+    display:grid;place-items:center;pointer-events:none;user-select:none;
+    font-family:'Ma Shan Zheng',cursive;font-size:clamp(120px,15vw,225px);line-height:1;
+    color:var(--seal);opacity:.085;
+  }
+  .hero-inner{
+    position:relative;max-width:1240px;margin:0 auto;
+    padding:clamp(54px,8.5vh,104px) 24px clamp(46px,7vh,80px);
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:48px;align-items:end;
+  }
+  .kicker{
+    display:flex;align-items:center;gap:14px;
+    font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.42em;text-transform:uppercase;
+    color:var(--seal);
+  }
+  .kicker i{display:block;width:38px;height:1px;background:var(--seal);opacity:.55}
+  .hero h1{
+    font-family:'ZCOOL XiaoWei',serif;font-weight:400;
+    font-size:clamp(52px,8.6vw,108px);line-height:1.06;letter-spacing:.05em;
+    margin:24px 0 22px;
+  }
+  .hero h1 small{
+    display:block;font-family:'Noto Sans SC',sans-serif;font-weight:300;
+    font-size:.24em;letter-spacing:.68em;color:var(--muted);margin-bottom:16px;
+  }
+  .hero-sub{font-size:1.03rem;color:var(--ink-2);letter-spacing:.07em;max-width:33em}
+  .hero-meta{
+    margin-top:30px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;
+    font-family:'DM Mono','Noto Sans SC',monospace;
+    font-size:.74rem;letter-spacing:.22em;color:var(--muted);
+  }
+  .hero-meta b{color:var(--seal);font-weight:500}
+  .dot{width:4px;height:4px;border-radius:50%;background:var(--line-2);display:block}
+
+  .hero-side{
+    border-left:1px solid var(--line);padding-left:clamp(24px,3vw,44px);
+    display:flex;flex-direction:column;align-items:flex-end;gap:12px;
+  }
+  .clock{
+    font-family:'DM Mono',monospace;font-weight:500;
+    font-size:clamp(34px,4.2vw,54px);line-height:1;letter-spacing:.05em;color:var(--ink);
+    white-space:nowrap;
+  }
+  .clock-ss{
+    font-size:.52em;letter-spacing:.12em;color:var(--seal);
+    margin-left:.16em;vertical-align:baseline;
+  }
+  .date{font-family:'DM Mono','Noto Sans SC',monospace;font-size:.76rem;letter-spacing:.24em;color:var(--muted)}
+
+  /* ============ 主体布局 ============ */
+  .layout{
+    max-width:1240px;margin:0 auto;padding:clamp(42px,6vh,70px) 24px 30px;
+    display:grid;grid-template-columns:214px minmax(0,1fr);
+    gap:clamp(26px,4vw,58px);align-items:start;
+  }
+  .rail{position:sticky;top:92px}
+  .rail-title{
+    font-family:'DM Mono',monospace;font-size:.66rem;letter-spacing:.42em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:12px;
+  }
+  .cat-nav{display:flex;flex-direction:column}
+  .cat-nav a{
+    display:flex;align-items:baseline;gap:12px;
+    padding:11px 2px;border-bottom:1px solid var(--line);
+    text-decoration:none;color:var(--ink-2);font-size:.92rem;letter-spacing:.14em;
+    transition:color .25s ease,padding-left .3s ease,border-color .25s ease;
+    white-space:nowrap;
+  }
+  .cat-nav .n{font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.12em;color:var(--seal)}
+  .cat-nav a:hover{color:var(--ink);padding-left:8px;border-color:var(--seal)}
+
+  section.sec{scroll-margin-top:96px;margin-bottom:clamp(42px,6vh,64px)}
+  .sec-head{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+  .sec-num{font-family:'DM Mono',monospace;font-size:.82rem;letter-spacing:.18em;color:var(--seal)}
+  .sec-head h2{
+    font-family:'ZCOOL XiaoWei',serif;font-weight:400;
+    font-size:clamp(1.35rem,2.4vw,1.72rem);letter-spacing:.22em;white-space:nowrap;
+  }
+  .sec-line{flex:1;height:1px;background:var(--line)}
+  .sec-en{
+    font-family:'DM Mono',monospace;font-size:.66rem;letter-spacing:.34em;text-transform:uppercase;
+    color:var(--muted);white-space:nowrap;
+  }
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:14px}
+
+  .card{
+    position:relative;display:flex;align-items:center;gap:13px;
+    padding:15px 16px;min-height:76px;
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    text-decoration:none;color:inherit;box-shadow:var(--shadow);overflow:hidden;
+    transition:transform .3s cubic-bezier(.22,1,.36,1),border-color .3s ease,box-shadow .3s ease;
+  }
+  .card::before{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+    background:var(--ac,var(--seal));transform:scaleY(0);transform-origin:bottom;
+    transition:transform .35s cubic-bezier(.22,1,.36,1);
+  }
+  .card:hover{
+    transform:translateY(-4px);
+    border-color:color-mix(in srgb,var(--ac,var(--seal)) 42%,var(--line));
+    box-shadow:var(--shadow-hi);
+  }
+  .card:hover::before{transform:scaleY(1);transform-origin:top}
+  .ic{
+    width:42px;height:42px;flex:0 0 42px;border-radius:11px;display:grid;place-items:center;
+    font-size:19px;line-height:1;overflow:hidden;
+    background:color-mix(in srgb,var(--ac,var(--seal)) 13%,transparent);
+    border:1px solid color-mix(in srgb,var(--ac,var(--seal)) 22%,transparent);
+  }
+  .ic img{width:100%;height:100%;object-fit:cover;display:block}
+  .name{flex:1;min-width:0;font-size:14.2px;font-weight:500;letter-spacing:.03em;line-height:1.45;word-break:break-word}
+  .go{
+    font-size:1rem;color:var(--muted);opacity:.4;
+    transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .3s ease,color .3s ease;
+  }
+  .card:hover .go{transform:translate(3px,-3px);opacity:1;color:var(--ac,var(--seal))}
+
+  .empty{
+    padding:34px 6px;color:var(--muted);letter-spacing:.12em;font-size:.95rem;
+  }
+  .empty b{color:var(--seal);font-weight:500}
+
+  /* ============ 页脚 ============ */
+  footer{border-top:1px solid var(--line);margin-top:22px}
+  .foot-inner{
+    max-width:1240px;margin:0 auto;padding:32px 24px 46px;
+    display:flex;align-items:center;flex-wrap:wrap;gap:16px;
+    font-family:'DM Mono','Noto Sans SC',monospace;
+    font-size:.72rem;letter-spacing:.22em;color:var(--muted);
+  }
+  .foot-seal{
+    width:30px;height:30px;border-radius:8px;border:1.5px solid var(--seal);color:var(--seal);
+    font-family:'Ma Shan Zheng',cursive;font-size:1.05rem;line-height:1;
+    display:grid;place-items:center;transform:rotate(-5deg);
+  }
+  .to-top{
+    margin-left:auto;color:var(--ink-2);text-decoration:none;
+    border-bottom:1px solid transparent;padding-bottom:3px;
+    transition:color .3s ease,border-color .3s ease,letter-spacing .3s ease;
+  }
+  .to-top:hover{color:var(--seal);border-color:var(--seal);letter-spacing:.34em}
+
+  /* ============ 动效 ============ */
+  .reveal{opacity:0;transform:translateY(20px);transition:opacity .75s ease,transform .75s cubic-bezier(.22,1,.36,1)}
+  .reveal.in{opacity:1;transform:none}
+  .d1{transition-delay:.08s}.d2{transition-delay:.18s}.d3{transition-delay:.3s}.d4{transition-delay:.42s}
+  .grid .reveal:nth-child(1){transition-delay:.02s}
+  .grid .reveal:nth-child(2){transition-delay:.08s}
+  .grid .reveal:nth-child(3){transition-delay:.14s}
+  .grid .reveal:nth-child(4){transition-delay:.2s}
+  .grid .reveal:nth-child(5){transition-delay:.26s}
+  .grid .reveal:nth-child(6){transition-delay:.32s}
+  .grid .reveal:nth-child(7){transition-delay:.38s}
+  .grid .reveal:nth-child(8){transition-delay:.44s}
+
+  /* ============ 响应式 ============ */
+  @media (max-width:960px){
+    .hero-inner{grid-template-columns:1fr;gap:34px;align-items:start}
+    .hero-side{
+      border-left:none;border-top:1px solid var(--line);padding:22px 0 0;
+      flex-direction:row;align-items:baseline;gap:26px;
+    }
+    .hero-mark{right:-8%;opacity:.06}
+    .layout{grid-template-columns:1fr}
+    .rail{position:static}
+    .rail-title{display:none}
+    .cat-nav{
+      flex-direction:row;gap:10px;overflow-x:auto;padding-bottom:10px;
+      scrollbar-width:thin;
+    }
+    .cat-nav a{
+      border:1px solid var(--line);border-radius:999px;padding:8px 15px;font-size:.84rem;
+    }
+    .cat-nav a:hover{padding-left:15px}
+  }
+  @media (max-width:640px){
+    .topbar-inner{padding:11px 16px;gap:10px}
+    .brand-name{font-size:.98rem;letter-spacing:.22em}
+    .seal{width:34px;height:34px;flex-basis:34px;font-size:1.15rem}
+    .hero-inner{padding:42px 16px 38px}
+    .hero h1{letter-spacing:.03em}
+    .layout{padding:32px 16px 22px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
+    .card{padding:12px 12px;gap:10px;min-height:66px}
+    .ic{width:36px;height:36px;flex-basis:36px;font-size:16px;border-radius:10px}
+    .name{font-size:13.2px}
+    .go{display:none}
+    .sec-head{gap:10px}
+    .sec-en{display:none}
+    .foot-inner{padding:26px 16px 38px}
+    .to-top{margin-left:0}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .reveal{opacity:1;transform:none;transition:none}
+    html{scroll-behavior:auto}
+    .card,.toggle,.go{transition-duration:.01ms!important}
+  }
+</style>
+</head>
+<body>
+
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <span class="seal">章</span>
+        <span class="brand-name">我的导航站点</span>
+      </a>
+      <div class="tools">
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input id="q" type="search" placeholder="筛选链接…" aria-label="筛选链接" autocomplete="off">
+        </label>
+        <button class="toggle" id="t" title="切换深色模式" aria-label="切换深色模式">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="hero-mark" aria-hidden="true">章</div>
+    <div class="hero-inner">
+      <div>
+        <p class="kicker reveal">Daily Links <i></i> Since 2023</p>
+        <h1 class="reveal d1"><small>我的</small>导航站点</h1>
+        <p class="hero-sub reveal d2">常用网站、软件与工具，一页速达——省下翻收藏夹的时间。</p>
+        <div class="hero-meta reveal d3">
+          <span><b>30</b> 个链接</span><i class="dot"></i>
+          <span><b>6</b> 个分组</span><i class="dot"></i>
+          <span>SINCE 2023</span>
+        </div>
+      </div>
+      <aside class="hero-side reveal d4">
+        <!-- 时钟：时:分大字 + 秒数小字 -->
+        <div class="clock"><span id="hm">--:--</span><span class="clock-ss" id="ss">:--</span></div>
+        <div class="date" id="date">—</div>
+      </aside>
+    </div>
+  </section>
+
+  <div class="layout">
+
+    <aside class="rail">
+      <p class="rail-title">目录 / Index</p>
+      <nav class="cat-nav">
+        <a href="#s1"><span class="n">01</span>学习</a>
+        <a href="#s2"><span class="n">02</span>工具箱</a>
+        <a href="#s3"><span class="n">03</span>通讯与办公</a>
+        <a href="#s4"><span class="n">04</span>软件与下载</a>
+        <a href="#s5"><span class="n">05</span>云盘与网络</a>
+        <a href="#s6"><span class="n">06</span>生活与影像</a>
+      </nav>
+    </aside>
+
+    <main>
+
+      <!-- 01 学习 -->
+      <section class="sec" id="s1">
+        <div class="sec-head reveal">
+          <span class="sec-num">01</span>
+          <h2>学习</h2>
+          <span class="sec-line"></span>
+          <span class="sec-en">Learning</span>
+        </div>
+        <div class="grid">
+          <a class="card reveal" href="english1.html" target="_blank" rel="noopener" style="--ac:#6366f1">
+            <span class="ic">📚</span>
+            <span class="name">三年级上册单词练习（小米版）</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="doubao.html" target="_blank" rel="noopener" style="--ac:#8b5cf6">
+            <span class="ic">🎯</span>
+            <span class="name">三年级上册单词练习（豆包版）</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="https://github.com/TapXWorld/ChinaTextbook" target="_blank" rel="noopener" style="--ac:#0ea5e9">
+            <span class="ic">📖</span>
+            <span class="name">中小学课本电子版</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 02 工具箱 -->
+      <section class="sec" id="s2">
+        <div class="sec-head reveal">
+          <span class="sec-num">02</span>
+          <h2>工具箱</h2>
+          <span class="sec-line"></span>
+          <span class="sec-en">Toolbox</span>
+        </div>
+        <div class="grid">
+          <a class="card reveal" href="https://y56y.com/" target="_blank" rel="noopener" style="--ac:#64748b">
+            <span class="ic">📶</span>
+            <span class="name">条形码工具</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="https://www.ilovepdf.com/zh-cn/" target="_blank" rel="noopener" style="--ac:#dc2626">
+            <span class="ic">📑</span>
+            <span class="name">PDF工具</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="https://tool.browser.qq.com/" target="_blank" rel="noopener" style="--ac:#0284c7">
+            <span class="ic">🧰</span>
+            <span class="name">帮小忙</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="https://docs.qq.com/desktop/l" target="_blank" rel="noopener" style="--ac:#3b82f6">
+            <span class="ic">📄</span>
+            <span class="name">腾讯文档</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="https://docs.qq.com/sheet/DSWt0ZVZJZm1TV2J3?tab=BB08J2" target="_blank" rel="noopener" style="--ac:#0d9488">
+            <span class="ic">📊</span>
+            <span class="name">顺风车</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 03 通讯与办公 -->
+      <section class="sec" id="s3">
+        <div class="sec-head reveal">
+          <span class="sec-num">03</span>
+          <h2>通讯与办公</h2>
+          <span class="sec-line"></span>
+          <span class="sec-en">Office</span>
+        </div>
+        <div class="grid">
+          <a class="card reveal" href="https://mail.qq.com/" target="_blank" rel="noopener" style="--ac:#2563eb">
+            <span class="ic">✉️</span>
+            <span class="name">QQ邮箱</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="https://page.dingtalk.com/wow/z/dingtalk/simple/ddhomedownlaod#/" target="_blank" rel="noopener" style="--ac:#1d4ed8">
+            <span class="ic">💼</span>
+            <span class="name">钉钉</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="https://work.weixin.qq.com/#indexDownload" target="_blank" rel="noopener" style="--ac:#22c55e">
+            <span class="ic">💬</span>
+            <span class="name">企业微信</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="https://pc.weixin.qq.com/" target="_blank" rel="noopener" style="--ac:#10b981">
+            <span class="ic">💚</span>
+            <span class="name">微信电脑版</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 04 软件与下载 -->
+      <section class="sec" id="s4">
+        <div class="sec-head reveal">
+          <span class="sec-num">04</span>
+          <h2>软件与下载</h2>
+          <span class="sec-line"></span>
+          <span class="sec-en">Apps</span>
+        </div>
+        <div class="grid">
+          <a class="card reveal" href="https://www.google.cn/chrome" target="_blank" rel="noopener" style="--ac:#ef4444">
+            <span class="ic">🌐</span>
+            <span class="name">Chrome(google浏览器）</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="https://huorong.cn/person5.html" target="_blank" rel="noopener" style="--ac:#f97316">
+            <span class="ic">🛡️</span>
+            <span class="name">火绒（杀毒软件）</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="https://wubi.sogou.com/" target="_blank" rel="noopener" style="--ac:#f43f5e">
+            <span class="ic">⌨️</span>
+            <span class="name">搜狗五笔</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="https://msdn.itellyou.cn/" target="_blank" rel="noopener" style="--ac:#475569">
+            <span class="ic">💿</span>
+            <span class="name">MSDN</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="https://www.ruancang.net/" target="_blank" rel="noopener" style="--ac:#8b5cf6">
+            <span class="ic">📦</span>
+            <span class="name">软仓</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="https://www.lanzoui.com/b928239" target="_blank" rel="noopener" style="--ac:#0ea5e9">
+            <span class="ic">🚚</span>
+            <span class="name">宅急送APP下载</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 05 云盘与网络 -->
+      <section class="sec" id="s5">
+        <div class="sec-head reveal">
+          <span class="sec-num">05</span>
+          <h2>云盘与网络</h2>
+          <span class="sec-line"></span>
+          <span class="sec-en">Cloud &amp; Net</span>
+        </div>
+        <div class="grid">
+          <a class="card reveal" href="https://www.lanzoui.com/" target="_blank" rel="noopener" style="--ac:#06b6d4">
+            <span class="ic">🗂️</span>
+            <span class="name">蓝奏云</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="https://www.aliyundrive.com/" target="_blank" rel="noopener" style="--ac:#f59e0b">
+            <span class="ic">☁️</span>
+            <span class="name">阿里云盘</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="https://www.cpolar.com/" target="_blank" rel="noopener" style="--ac:#0891b2">
+            <span class="ic">🔗</span>
+            <span class="name">cpolar</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="https://login.tailscale.com/admin/machines" target="_blank" rel="noopener" style="--ac:#334155">
+            <span class="ic">🛰️</span>
+            <span class="name">tailscale</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="http://10.18.2.88:5000" target="_blank" rel="noopener" style="--ac:#0f766e">
+            <span class="ic">🏠</span>
+            <span class="name">群晖NAS</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 06 生活与影像 -->
+      <section class="sec" id="s6">
+        <div class="sec-head reveal">
+          <span class="sec-num">06</span>
+          <h2>生活与影像</h2>
+          <span class="sec-line"></span>
+          <span class="sec-en">Life &amp; Media</span>
+        </div>
+        <div class="grid">
+          <a class="card reveal" href="https://www.wusunk.com" target="_blank" rel="noopener" style="--ac:#a855f7">
+            <span class="ic">🎵</span>
+            <span class="name">无损音乐</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="https://www.hzmetro.com/#/operation/networkMap" target="_blank" rel="noopener" style="--ac:#16a34a">
+            <span class="ic">🚇</span>
+            <span class="name">杭州地铁线路图</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="alipay.jpeg" target="_blank" rel="noopener" style="--ac:#1677ff">
+            <span class="ic"><img src="alipay.jpeg" alt="🔷"></span>
+            <span class="name">支付宝二维码</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="tencentpay.jpeg" target="_blank" rel="noopener" style="--ac:#07c160">
+            <span class="ic"><img src="tencentpay.jpeg" alt="🟢"></span>
+            <span class="name">微信二维码</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="qiangqiang.jpg" target="_blank" rel="noopener" style="--ac:#6366f1">
+            <span class="ic"><img src="qiangqiang.jpg" alt="👤"></span>
+            <span class="name">章钟祥</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="zzq.jpg" target="_blank" rel="noopener" style="--ac:#8b5cf6">
+            <span class="ic"><img src="zzq.jpg" alt="🖼️"></span>
+            <span class="name">章钟祥1</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="card reveal" href="ryt.jpg" target="_blank" rel="noopener" style="--ac:#0ea5e9">
+            <span class="ic"><img src="ryt.jpg" alt="🏞️"></span>
+            <span class="name">日月潭</span>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
+
+      <p class="empty" id="empty" hidden>没有找到匹配「<b id="empty-q"></b>」的链接。</p>
+
+    </main>
+  </div>
+
+  <footer>
+    <div class="foot-inner">
+      <span class="foot-seal" aria-hidden="true">章</span>
+      <span>© 2023–2026 · 我的导航站点</span>
+      <a class="to-top" href="#top">回到页首 ↑</a>
+    </div>
+  </footer>
+
+<script>
+  // ---- 深浅色切换（沿用原 navTheme 存储键）----
+  (function () {
+    var root = document.documentElement, btn = document.getElementById('t');
+    function setTheme(t) {
+      root.setAttribute('data-theme', t);
+      btn.textContent = t === 'dark' ? '☀️' : '🌙';
+      try { localStorage.setItem('navTheme', t); } catch (e) {}
+    }
+    setTheme(root.getAttribute('data-theme') || 'light');
+    btn.addEventListener('click', function () {
+      setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+  })();
+
+  // ---- 时钟（时:分 + 秒）----
+  (function () {
+    var hm = document.getElementById('hm'),
+        ss = document.getElementById('ss'),
+        dateEl = document.getElementById('date');
+    var week = '日一二三四五六';
+    function tick() {
+      var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
+      hm.textContent = p(d.getHours()) + ':' + p(d.getMinutes());
+      ss.textContent = ':' + p(d.getSeconds());
+      dateEl.textContent = d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate()) +
+        ' · 星期' + week.charAt(d.getDay());
+    }
+    tick();
+    setInterval(tick, 1000);
+  })();
+
+  // ---- 筛选 ----
+  (function () {
+    var q = document.getElementById('q'),
+        empty = document.getElementById('empty'),
+        emptyQ = document.getElementById('empty-q');
+    q.addEventListener('input', function () {
+      var v = q.value.trim().toLowerCase(), total = 0;
+      document.querySelectorAll('.sec').forEach(function (sec) {
+        var shown = 0;
+        sec.querySelectorAll('.card').forEach(function (c) {
+          var hit = !v || c.textContent.toLowerCase().indexOf(v) > -1;
+          c.style.display = hit ? '' : 'none';
+          if (hit) shown++;
+        });
+        sec.hidden = shown === 0;
+        total += shown;
+      });
+      empty.hidden = total > 0;
+      emptyQ.textContent = q.value.trim();
+    });
+  })();
+
+  // ---- 滚动入场 ----
+  (function () {
+    var els = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) {
+      els.forEach(function (el) { el.classList.add('in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -5% 0px' });
+    els.forEach(function (el) { io.observe(el); });
+  })();
+
+  // ---- 顶栏描边 ----
+  (function () {
+    var bar = document.getElementById('topbar');
+    var fn = function () { bar.classList.toggle('scrolled', window.scrollY > 20); };
+    addEventListener('scroll', fn, { passive: true });
+    fn();
+  })();
+</script>
+
+</body>
+</html>
